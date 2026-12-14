@@ -1,0 +1,975 @@
+{
+  "name": "still_master_leica_v2_1",
+  "target_model": "DC-S9",
+  "target_fw": "0210",
+  "description": "S9 静态拍照终极完全体 V2.1（全常驻 P06，开关机不掉）：HighEdge-Only 零白边微锐 + 真 14-bit RAW + LTM 硬件 3D 微反差 + 高 ISO 暗部色彩拯救 + IM_JPEG 超精细 Q97 + 修复松下原厂双重 ZigZag 量化表 Bug（水平/垂直 1:1 完美对称 + 工作室级色度精度）",
+  "post_action": "拔掉 USB 线切换一次照片风格重载 R2Y/LTM，即享 100% 对称无分块超精细 Q97 JPG + 真 14-bit RAW",
+  "edits": [
+    {
+      "va": "0x11D3D9F18",
+      "kind": "arm64",
+      "expected": "0xB92F0003",
+      "patched": "0xB92F001F",
+      "note": "R2Y_YNR_OFF: str w3,[x0,#0x2f00] -> str wzr,[x0,#0x2f00]"
+    },
+    {
+      "va": "0x11D3DA060",
+      "kind": "arm64",
+      "expected": "0x39400023",
+      "patched": "0x52800003",
+      "note": "R2Y_EdgeNR_OFF: ldrb w3,[x1] -> mov w3,#0"
+    },
+    {
+      "va": "0x11D3DFF74",
+      "kind": "arm64",
+      "expected": "0xB9330002",
+      "patched": "0xB933001F",
+      "note": "R2Y_SkinLPF_OFF: str w2,[x0,#0x3300] -> str wzr,[x0,#0x3300]"
+    },
+    {
+      "va": "0x11D3DB680",
+      "kind": "arm64",
+      "expected": "0x39400025",
+      "patched": "0x52800005",
+      "note": "R2Y_LowEdge_Tune_OFF: ldrb w5,[x1] -> mov w5,#0"
+    },
+    {
+      "va": "0x11D3DB2E8",
+      "kind": "arm64",
+      "expected": "0x33000122",
+      "patched": "0x121F7842",
+      "note": "R2Y_LowEdge_Setup_OFF: bfxil w2,w9,#0,#1 -> and w2,w2,#0xfffffffe"
+    },
+    {
+      "va": "0x11D3DAE54",
+      "kind": "arm64",
+      "expected": "0x39400026",
+      "patched": "0x52800006",
+      "note": "R2Y_MedEdge_Tune_OFF: ldrb w6,[x1] -> mov w6,#0"
+    },
+    {
+      "va": "0x11D3DAACC",
+      "kind": "arm64",
+      "expected": "0x33000222",
+      "patched": "0x121F7842",
+      "note": "R2Y_MedEdge_Setup_OFF: bfxil w2,w17,#0,#1 -> and w2,w2,#0xfffffffe"
+    },
+    {
+      "va": "0x11D3DB9E8",
+      "kind": "arm64",
+      "expected": "0xB9310003",
+      "patched": "0xB931001F",
+      "note": "R2Y_EdgeDotNoise_OFF: str w3,[x0,#0x3100] -> str wzr,[x0,#0x3100]"
+    },
+    {
+      "va": "0x11E3D0E14",
+      "kind": "u32",
+      "expected": "0x00000001",
+      "patched": "0x00000000",
+      "note": "still_drv_table[1] (Elec): drv=1 -> drv=0 (14-bit IMX410)"
+    },
+    {
+      "va": "0x11E3D0E24",
+      "kind": "u32",
+      "expected": "0x0000000C",
+      "patched": "0x0000000E",
+      "note": "still_bit_table[1] (Elec): 12-bit -> 14-bit"
+    },
+    {
+      "va": "0x11E3D0E2C",
+      "kind": "u32",
+      "expected": "0x0000000C",
+      "patched": "0x0000000E",
+      "note": "still_bit_table[3] (Elec-Alt): 12-bit -> 14-bit"
+    },
+    {
+      "va": "0x11CC29604",
+      "kind": "arm64",
+      "expected": "0x52800181",
+      "patched": "0x528001C1",
+      "note": "GetStillFinalOutputRawBitSize: mov w1,#0xc -> mov w1,#0xe (14-bit RW2)"
+    },
+    {
+      "va": "0x11D3DC4BC",
+      "kind": "arm64",
+      "expected": "0x33000047",
+      "patched": "0x121F78E7",
+      "note": "R2Y_ChromaSupp_Setup_OFF: bfxil w7,w2,#0,#1 -> and w7,w7,#0xfffffffe"
+    },
+    {
+      "va": "0x11D3DC6C8",
+      "kind": "arm64",
+      "expected": "0x33000062",
+      "patched": "0xD503201F",
+      "note": "R2Y_ChromaSupp_Tune_OFF: bfxil w2,w3,#0,#1 -> nop"
+    },
+    {
+      "va": "0x11D3AB6E4",
+      "kind": "arm64",
+      "expected": "0xD2800002",
+      "patched": "0xD2802802",
+      "note": "LTM_YSBPOF_1: mov x2,#0x140 (320=1.25x)"
+    },
+    {
+      "va": "0x11D3AB6E8",
+      "kind": "arm64",
+      "expected": "0x79400023",
+      "patched": "0xF2A02802",
+      "note": "LTM_YSBPOF_2: movk x2,#0x140,lsl #16"
+    },
+    {
+      "va": "0x11D3AB6EC",
+      "kind": "arm64",
+      "expected": "0xB3402062",
+      "patched": "0xF2C02802",
+      "note": "LTM_YSBPOF_3: movk x2,#0x140,lsl #32"
+    },
+    {
+      "va": "0x11D3AB6F0",
+      "kind": "arm64",
+      "expected": "0x79400423",
+      "patched": "0xF2E02802",
+      "note": "LTM_YSBPOF_4: movk x2,#0x140,lsl #48"
+    },
+    {
+      "va": "0x11D3AB6F4",
+      "kind": "arm64",
+      "expected": "0xB3702062",
+      "patched": "0x14000005",
+      "note": "LTM_YSBPOF_5: b 0x11d3ab708 (直接写入YSBPOF0/1=0x01400140，常驻P06不怕开关机)"
+    },
+    {
+      "va": "0x11D3AB7E4",
+      "kind": "arm64",
+      "expected": "0xD2800002",
+      "patched": "0xD2802202",
+      "note": "LTM_YSBNOF_1: mov x2,#0x110 (272=1.06x 修复原厂砍半0.5x)"
+    },
+    {
+      "va": "0x11D3AB7E8",
+      "kind": "arm64",
+      "expected": "0x79400023",
+      "patched": "0xF2A02202",
+      "note": "LTM_YSBNOF_2: movk x2,#0x110,lsl #16"
+    },
+    {
+      "va": "0x11D3AB7EC",
+      "kind": "arm64",
+      "expected": "0xB3402062",
+      "patched": "0xF2C02202",
+      "note": "LTM_YSBNOF_3: movk x2,#0x110,lsl #32"
+    },
+    {
+      "va": "0x11D3AB7F0",
+      "kind": "arm64",
+      "expected": "0x79400423",
+      "patched": "0xF2E02202",
+      "note": "LTM_YSBNOF_4: movk x2,#0x110,lsl #48"
+    },
+    {
+      "va": "0x11D3AB7F4",
+      "kind": "arm64",
+      "expected": "0xB3702062",
+      "patched": "0x14000005",
+      "note": "LTM_YSBNOF_5: b 0x11d3ab808 (直接写入YSBNOF0/1=0x01100110，常驻P06不怕开关机)"
+    },
+    {
+      "va": "0x11D33A7D8",
+      "kind": "arm64",
+      "expected": "0x510004A4",
+      "patched": "0x110004A5",
+      "note": "JPG_SF_1: add w5,w5,#1 (JPEG量化表全局除2 -> Luma [2..18]->[1..9], Chrm [2..16]->[1..8] 真Q96-97超精细)"
+    },
+    {
+      "va": "0x11D33A7DC",
+      "kind": "arm64",
+      "expected": "0x52800021",
+      "patched": "0x510004A4",
+      "note": "JPG_SF_2: sub w4,w5,#1 (精确四舍五入位移)"
+    },
+    {
+      "va": "0x11D33A7E0",
+      "kind": "arm64",
+      "expected": "0x1AC42024",
+      "patched": "0x52800021",
+      "note": "JPG_SF_3: mov w1,#1 (保留最小量化步长=1下限)"
+    },
+    {
+      "va": "0x11D33A7E4",
+      "kind": "arm64",
+      "expected": "0x710000BF",
+      "patched": "0x1AC42024",
+      "note": "JPG_SF_4: lsl w4,w1,w4 (rounding = 1 << (shift-1))"
+    },
+    {
+      "va": "0x11D33A7E8",
+      "kind": "arm64",
+      "expected": "0x1A9F1084",
+      "patched": "0xD503201F",
+      "note": "JPG_SF_5: nop"
+    },
+    {
+      "va": "0x11E5771E4",
+      "kind": "u32",
+      "expected": "0x00000002",
+      "patched": "0x00000004",
+      "note": "JPEG_Chrm_DeZZ[3]: 2->4 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E5771E8",
+      "kind": "u32",
+      "expected": "0x00000002",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[4]: 2->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E5771EC",
+      "kind": "u32",
+      "expected": "0x00000002",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[5]: 2->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E5771F0",
+      "kind": "u32",
+      "expected": "0x00000004",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[6]: 4->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E5771F4",
+      "kind": "u32",
+      "expected": "0x00000002",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[7]: 2->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E5771FC",
+      "kind": "u32",
+      "expected": "0x00000004",
+      "patched": "0x00000002",
+      "note": "JPEG_Chrm_DeZZ[9]: 4->2 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577200",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000002",
+      "note": "JPEG_Chrm_DeZZ[10]: 9->2 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577208",
+      "kind": "u32",
+      "expected": "0x00000005",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[12]: 5->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577210",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[14]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577214",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[15]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577218",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000002",
+      "note": "JPEG_Chrm_DeZZ[16]: 9->2 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E57721C",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000002",
+      "note": "JPEG_Chrm_DeZZ[17]: 9->2 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577220",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000005",
+      "note": "JPEG_Chrm_DeZZ[18]: 9->5 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577224",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[19]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577228",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[20]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E57722C",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[21]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577230",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[22]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577234",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[23]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577238",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000004",
+      "note": "JPEG_Chrm_DeZZ[24]: 9->4 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E57723C",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[25]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577240",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[26]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577244",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[27]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577248",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[28]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E57724C",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[29]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577250",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[30]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577254",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[31]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577258",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[32]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E57725C",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[33]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577260",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[34]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577264",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[35]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577268",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[36]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E57726C",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[37]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577270",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[38]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577274",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[39]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577278",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[40]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E57727C",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[41]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577280",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[42]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577284",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[43]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577288",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[44]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E57728C",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[45]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577290",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[46]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577294",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[47]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E577298",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[48]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E57729C",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[49]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E5772A0",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[50]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E5772A4",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[51]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E5772A8",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[52]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E5772AC",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[53]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E5772B0",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[54]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E5772B4",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[55]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E5772B8",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[56]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E5772BC",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[57]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E5772C0",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[58]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E5772C4",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[59]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E5772C8",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[60]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E5772CC",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[61]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E5772D0",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[62]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E5772D4",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000006",
+      "note": "JPEG_Chrm_DeZZ[63]: 9->6 (修复双重ZigZag错位+Studio对称色度)"
+    },
+    {
+      "va": "0x11E5772E8",
+      "kind": "u32",
+      "expected": "0x00000001",
+      "patched": "0x00000002",
+      "note": "JPEG_Luma_DeZZ[4]: 1->2 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E5772EC",
+      "kind": "u32",
+      "expected": "0x00000001",
+      "patched": "0x00000003",
+      "note": "JPEG_Luma_DeZZ[5]: 1->3 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E5772F0",
+      "kind": "u32",
+      "expected": "0x00000001",
+      "patched": "0x00000004",
+      "note": "JPEG_Luma_DeZZ[6]: 1->4 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E5772F4",
+      "kind": "u32",
+      "expected": "0x00000001",
+      "patched": "0x00000005",
+      "note": "JPEG_Luma_DeZZ[7]: 1->5 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577300",
+      "kind": "u32",
+      "expected": "0x00000002",
+      "patched": "0x00000001",
+      "note": "JPEG_Luma_DeZZ[10]: 2->1 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577304",
+      "kind": "u32",
+      "expected": "0x00000001",
+      "patched": "0x00000002",
+      "note": "JPEG_Luma_DeZZ[11]: 1->2 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577308",
+      "kind": "u32",
+      "expected": "0x00000001",
+      "patched": "0x00000002",
+      "note": "JPEG_Luma_DeZZ[12]: 1->2 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E57730C",
+      "kind": "u32",
+      "expected": "0x00000002",
+      "patched": "0x00000005",
+      "note": "JPEG_Luma_DeZZ[13]: 2->5 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577310",
+      "kind": "u32",
+      "expected": "0x00000002",
+      "patched": "0x00000005",
+      "note": "JPEG_Luma_DeZZ[14]: 2->5 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577314",
+      "kind": "u32",
+      "expected": "0x00000003",
+      "patched": "0x00000006",
+      "note": "JPEG_Luma_DeZZ[15]: 3->6 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577318",
+      "kind": "u32",
+      "expected": "0x00000002",
+      "patched": "0x00000001",
+      "note": "JPEG_Luma_DeZZ[16]: 2->1 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E57731C",
+      "kind": "u32",
+      "expected": "0x00000002",
+      "patched": "0x00000001",
+      "note": "JPEG_Luma_DeZZ[17]: 2->1 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577320",
+      "kind": "u32",
+      "expected": "0x00000002",
+      "patched": "0x00000001",
+      "note": "JPEG_Luma_DeZZ[18]: 2->1 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577328",
+      "kind": "u32",
+      "expected": "0x00000002",
+      "patched": "0x00000003",
+      "note": "JPEG_Luma_DeZZ[20]: 2->3 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E57732C",
+      "kind": "u32",
+      "expected": "0x00000004",
+      "patched": "0x00000005",
+      "note": "JPEG_Luma_DeZZ[21]: 4->5 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577330",
+      "kind": "u32",
+      "expected": "0x00000003",
+      "patched": "0x00000006",
+      "note": "JPEG_Luma_DeZZ[22]: 3->6 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577334",
+      "kind": "u32",
+      "expected": "0x00000003",
+      "patched": "0x00000005",
+      "note": "JPEG_Luma_DeZZ[23]: 3->5 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577338",
+      "kind": "u32",
+      "expected": "0x00000002",
+      "patched": "0x00000001",
+      "note": "JPEG_Luma_DeZZ[24]: 2->1 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E57733C",
+      "kind": "u32",
+      "expected": "0x00000003",
+      "patched": "0x00000001",
+      "note": "JPEG_Luma_DeZZ[25]: 3->1 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577340",
+      "kind": "u32",
+      "expected": "0x00000005",
+      "patched": "0x00000002",
+      "note": "JPEG_Luma_DeZZ[26]: 5->2 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577344",
+      "kind": "u32",
+      "expected": "0x00000004",
+      "patched": "0x00000002",
+      "note": "JPEG_Luma_DeZZ[27]: 4->2 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577348",
+      "kind": "u32",
+      "expected": "0x00000005",
+      "patched": "0x00000004",
+      "note": "JPEG_Luma_DeZZ[28]: 5->4 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E57734C",
+      "kind": "u32",
+      "expected": "0x00000005",
+      "patched": "0x00000007",
+      "note": "JPEG_Luma_DeZZ[29]: 5->7 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577350",
+      "kind": "u32",
+      "expected": "0x00000005",
+      "patched": "0x00000007",
+      "note": "JPEG_Luma_DeZZ[30]: 5->7 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577354",
+      "kind": "u32",
+      "expected": "0x00000004",
+      "patched": "0x00000005",
+      "note": "JPEG_Luma_DeZZ[31]: 4->5 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577358",
+      "kind": "u32",
+      "expected": "0x00000005",
+      "patched": "0x00000002",
+      "note": "JPEG_Luma_DeZZ[32]: 5->2 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E57735C",
+      "kind": "u32",
+      "expected": "0x00000005",
+      "patched": "0x00000002",
+      "note": "JPEG_Luma_DeZZ[33]: 5->2 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577360",
+      "kind": "u32",
+      "expected": "0x00000006",
+      "patched": "0x00000003",
+      "note": "JPEG_Luma_DeZZ[34]: 6->3 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577364",
+      "kind": "u32",
+      "expected": "0x00000006",
+      "patched": "0x00000005",
+      "note": "JPEG_Luma_DeZZ[35]: 6->5 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577368",
+      "kind": "u32",
+      "expected": "0x00000008",
+      "patched": "0x00000006",
+      "note": "JPEG_Luma_DeZZ[36]: 8->6 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E57736C",
+      "kind": "u32",
+      "expected": "0x00000007",
+      "patched": "0x00000009",
+      "note": "JPEG_Luma_DeZZ[37]: 7->9 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577370",
+      "kind": "u32",
+      "expected": "0x00000006",
+      "patched": "0x00000009",
+      "note": "JPEG_Luma_DeZZ[38]: 6->9 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577374",
+      "kind": "u32",
+      "expected": "0x00000006",
+      "patched": "0x00000007",
+      "note": "JPEG_Luma_DeZZ[39]: 6->7 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577378",
+      "kind": "u32",
+      "expected": "0x00000007",
+      "patched": "0x00000002",
+      "note": "JPEG_Luma_DeZZ[40]: 7->2 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E57737C",
+      "kind": "u32",
+      "expected": "0x00000006",
+      "patched": "0x00000003",
+      "note": "JPEG_Luma_DeZZ[41]: 6->3 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577380",
+      "kind": "u32",
+      "expected": "0x00000006",
+      "patched": "0x00000005",
+      "note": "JPEG_Luma_DeZZ[42]: 6->5 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577384",
+      "kind": "u32",
+      "expected": "0x00000005",
+      "patched": "0x00000006",
+      "note": "JPEG_Luma_DeZZ[43]: 5->6 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577390",
+      "kind": "u32",
+      "expected": "0x00000007",
+      "patched": "0x0000000A",
+      "note": "JPEG_Luma_DeZZ[46]: 7->10 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577394",
+      "kind": "u32",
+      "expected": "0x00000007",
+      "patched": "0x00000008",
+      "note": "JPEG_Luma_DeZZ[47]: 7->8 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E577398",
+      "kind": "u32",
+      "expected": "0x00000008",
+      "patched": "0x00000004",
+      "note": "JPEG_Luma_DeZZ[48]: 8->4 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E57739C",
+      "kind": "u32",
+      "expected": "0x00000008",
+      "patched": "0x00000006",
+      "note": "JPEG_Luma_DeZZ[49]: 8->6 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E5773A0",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000007",
+      "note": "JPEG_Luma_DeZZ[50]: 9->7 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E5773A4",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000007",
+      "note": "JPEG_Luma_DeZZ[51]: 9->7 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E5773AC",
+      "kind": "u32",
+      "expected": "0x00000005",
+      "patched": "0x0000000A",
+      "note": "JPEG_Luma_DeZZ[53]: 5->10 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E5773B0",
+      "kind": "u32",
+      "expected": "0x00000007",
+      "patched": "0x0000000A",
+      "note": "JPEG_Luma_DeZZ[54]: 7->10 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E5773B4",
+      "kind": "u32",
+      "expected": "0x0000000A",
+      "patched": "0x00000009",
+      "note": "JPEG_Luma_DeZZ[55]: 10->9 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E5773B8",
+      "kind": "u32",
+      "expected": "0x0000000A",
+      "patched": "0x00000006",
+      "note": "JPEG_Luma_DeZZ[56]: 10->6 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E5773BC",
+      "kind": "u32",
+      "expected": "0x0000000A",
+      "patched": "0x00000008",
+      "note": "JPEG_Luma_DeZZ[57]: 10->8 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E5773C0",
+      "kind": "u32",
+      "expected": "0x00000009",
+      "patched": "0x00000008",
+      "note": "JPEG_Luma_DeZZ[58]: 9->8 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E5773C4",
+      "kind": "u32",
+      "expected": "0x0000000A",
+      "patched": "0x00000008",
+      "note": "JPEG_Luma_DeZZ[59]: 10->8 (修复双重ZigZag错位，水平/垂直对称)"
+    },
+    {
+      "va": "0x11E5773C8",
+      "kind": "u32",
+      "expected": "0x00000008",
+      "patched": "0x0000000A",
+      "note": "JPEG_Luma_DeZZ[60]: 8->10 (修复双重ZigZag错位，水平/垂直对称)"
+    }
+  ]
+}
