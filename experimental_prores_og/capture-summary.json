@@ -1,0 +1,35 @@
+{
+  "model": "DC-S9",
+  "firmware": "0210",
+  "source": "Fixed RAM, short recordings on one camera",
+  "codec": "apcn",
+  "pixel_format": "yuv422p10le",
+  "fps": "24000/1001",
+  "clips": [
+    {
+      "width": 5952,
+      "height": 3968,
+      "decoded_frames": 168,
+      "duration_s": 7.007,
+      "file_bit_rate_bps": 1388741270,
+      "sha256": "61fdb09a3e9445e0681fa208f752c600146a993b6f10ffc25f98ec5f465a9440"
+    },
+    {
+      "width": 4096,
+      "height": 2736,
+      "decoded_frames": 180,
+      "duration_s": 7.5075,
+      "file_bit_rate_bps": 661307059,
+      "sha256": "d8449fe313322c261f67170b00012d1f7cc78b9b64e73ddc30cd0753f7a96bbd"
+    },
+    {
+      "width": 3840,
+      "height": 2560,
+      "decoded_frames": 156,
+      "duration_s": 6.5065,
+      "file_bit_rate_bps": 581040817,
+      "sha256": "50c09d6b7d0f152aac2ba1c105955ed920ab7a6f8d465e47e2a74f3c359cafcb"
+    }
+  ],
+  "image_sha256": "a84febc0b2512a43db41390dee0e8458cc1f1a024f72157c8975538edb614204"
+}
