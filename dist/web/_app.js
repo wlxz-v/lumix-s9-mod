@@ -714,8 +714,10 @@ async function probeModelViaSerial(){
       buf = rx.slice(Math.max(0, base - rxDropped));
       /* 服务模式 CMD 0x02 给 "DSCD641"，串口命令给 "Modelname: DC-S9"，两种都认 */
       var m = buf.match(/DSC[0-9A-Z]{4,6}/);
+      var v = buf.match(/Version\s*[:=]\s*([0-9A-Za-z]+)/i);
+      if (v){ window.__camVersion = v[1]; }
       if (m){ window.__camModelRaw = m[0]; log.ok("串口 " + CMDS[ci] + " → " + m[0]); return m[0]; }
-      var m2 = buf.match(/Modelname:\s*(DC-[A-Z0-9]+)/i);
+      var m2 = buf.match(/Modelname\s*[:=]\s*(DC-[A-Z0-9]+)/i);
       if (m2){ window.__camModelRaw = m2[1]; log.ok("串口 " + CMDS[ci] + " → " + m2[1]); return m2[1]; }
       if (buf.length > 600) break;
     }
@@ -1161,6 +1163,102 @@ async function verifyBySerial(map, onStep){
 }
 
 
+/* ----------------------------------------- 串口 Option Word 0x9340 读写与复原 ---
+   正常按电源开关关机时，相机固件会把 live eep_ow RAM 镜像刷写回闪存（bank 0x10/0x11）。
+   因此第 1 步写完 0x9340=1 后，若不将其归零就正常关机，0x9340=1 会持久化并导致每次
+   正常开机都停在 04DA:FFFE 串口模式。串口连上后立即 write_ow 9340 0 不会中断当前串口会话，
+   且可确保下次关机时把 0000 写回闪存（详见 issue #2）。 */
+function parseOwWord(raw, cmdText){
+  var lines = String(raw || "").replace(/\x1b\[[0-9;]*[A-Za-z]/g, "").split(/\r?\n/);
+  var cmdNorm = String(cmdText || "").trim().toLowerCase();
+  for (var i = lines.length - 1; i >= 0; i--){
+    var s = lines[i].trim();
+    if (!s || s === ">") continue;
+    if (s.endsWith(">")){
+      if (/^[0-9a-fA-F]{1,4}>$/.test(s)) s = s.slice(0, -1);
+      else continue;
+    }
+    if (cmdNorm && s.toLowerCase() === cmdNorm) continue;
+    var sep = Math.max(s.lastIndexOf(":"), s.lastIndexOf("="));
+    var tok = sep >= 0 ? s.slice(sep + 1).trim() : s;
+    if (sep >= 0){
+      tok = tok.split(/\s+/)[0] || "";
+    } else {
+      var parts = tok.split(/\s+/);
+      tok = parts[parts.length - 1] || "";
+    }
+    tok = tok.replace(/^0x/i, "");
+    if (!/^[0-9a-fA-F]{1,4}$/.test(tok)) continue;
+    return parseInt(tok, 16);
+  }
+  return null;
+}
+
+async function probeVersionViaSerial(){
+  if (!linkReady()) return { model: "", version: "" };
+  var base = rxAbs();
+  await swrite("version\r");
+  var t0 = Date.now(), buf = "", model = "", ver = "";
+  while (Date.now() - t0 < 2000){
+    await sleep(120);
+    buf = rx.slice(Math.max(0, base - rxDropped));
+    var mm = buf.match(/Modelname\s*[:=]\s*(DC-[A-Z0-9]+)/i);
+    if (mm) model = mm[1];
+    var mv = buf.match(/Version\s*[:=]\s*([0-9A-Za-z]+)/i);
+    if (mv) ver = mv[1];
+    if (model && ver) break;
+    if (buf.length > 800) break;
+  }
+  if (model){
+    window.__camModel = model;
+    try { sessionStorage.setItem("camModel", model); } catch (e){}
+  }
+  if (ver) window.__camVersion = ver;
+  return { model: model, version: ver };
+}
+
+async function readOwWordSerial(addrHex, waitMs){
+  if (!linkReady()) throw new Error("串口未打开");
+  var cmd = "read_ow " + addrHex;
+  var base = rxAbs();
+  await swrite(cmd + "\r");
+  var t0 = Date.now(), limit = waitMs || 2000;
+  while (Date.now() - t0 < limit){
+    await sleep(120);
+    var tail = rx.slice(Math.max(0, base - rxDropped));
+    var val = parseOwWord(tail, cmd);
+    if (val !== null) return val;
+  }
+  return null;
+}
+
+async function restoreUsbSelectorViaSerial(opts){
+  opts = opts || {};
+  if (!linkReady()) throw new Error("串口未打开");
+  var info = await probeVersionViaSerial();
+  if (!isTargetModel(info.model) || info.version !== "0210"){
+    throw new Error("机型或固件不匹配（要求 DC-S9 / 0210，实际 model=" + (info.model || "?") + " version=" + (info.version || "?") + "），已拒绝写入");
+  }
+  var before = await readOwWordSerial("9340", 2000);
+  if (before !== 0 && before !== 1){
+    throw new Error("read_ow 9340 读回异常（" + (before === null ? "无响应" : ("0x" + before.toString(16))) + "），已拒绝写入");
+  }
+  if (before === 0){
+    log.ok("串口检查：Option Word 0x9340 已是 0000（无需写入）");
+    return { before: 0, after: 0, changed: false };
+  }
+  if (opts.confirm && !window.confirm(T("restoreUsbConfirm"))) return { cancelled: true, before: 1, after: 1, changed: false };
+  await swrite("write_ow 9340 0\r");
+  await sleep(350);
+  var after = await readOwWordSerial("9340", 2000);
+  if (after !== 0){
+    throw new Error("write_ow 9340 0 后回读失败（期望 0000，得到 " + (after === null ? "无响应" : ("0x" + after.toString(16))) + "）");
+  }
+  log.ok("串口复原通过：Option Word 0x9340 已从 0001 归零为 0000（已回读确认）");
+  return { before: 1, after: 0, changed: true };
+}
+
+
 async function usbProbe(){
   var dev = await usbOpen();
   log.info("只读校验 [1/6] 发送 0x02 读取机型…");
@@ -1189,9 +1287,14 @@ async function usbProbe(){
 async function usbSetSelector(value){
   var st = await usbProbe();
   if (!isTargetModel(st.model)) throw new Error("机型不是 " + MODEL_ALIASES.join("/") + "（读到 " + st.model + "）");
-  if (st.saved10 !== 0 || st.saved11 !== 0) throw new Error("EEPROM 存档不是原厂值，拒绝写入");
-  if (value === 1 && st.live === 1) return { st: st, already: true };
-  if (value === 1 && st.live !== 0) throw new Error("RAM 9340 当前为 " + st.live + "，非 0 非 1，拒绝写入");
+  if ((st.live !== 0 && st.live !== 1) || (st.saved10 !== 0 && st.saved10 !== 1) || (st.saved11 !== 0 && st.saved11 !== 1)){
+    throw new Error("9340 数值异常（live=0x" + st.live.toString(16) + " saved=0x" + st.saved10.toString(16) + "/0x" + st.saved11.toString(16) + "），拒绝写入");
+  }
+  var savedWasOn = (st.saved10 !== 0 || st.saved11 !== 0);
+  if (value === 1 && savedWasOn){
+    throw new Error("EEPROM 存档中 9340 已是 1（可能此前开启串口后正常关机过）。请点「还原 RAM 9340=0」（或在第 2 步点「恢复正常 USB」），然后拔线并正常拨动开关关机即可恢复。");
+  }
+  if (st.live === value) return { st: st, already: true, live: st.live, savedWasOn: savedWasOn };
   var ack = await usbExchange(st.dev, pktSelector(value), 0x01);
   /* 期望 payload（第 4..13 字节，共 10 字节）全零，与 mlservice.py 的 ack != b"\x00" * 10 一致 */
   var zeros = true, i;
@@ -1201,8 +1304,8 @@ async function usbSetSelector(value){
   if (after !== value) throw new Error("写后回读不符：期望 " + value + "，得到 " + after);
   var s10 = u16le(await usbReadCbw(st.dev, pktConfig(0x10, false)), 0x680);
   var s11 = u16le(await usbReadCbw(st.dev, pktConfig(0x11, false)), 0x680);
-  if (s10 !== 0 || s11 !== 0) throw new Error("EEPROM 存档被意外改动，立即断电");
-  return { st: st, already: false, live: after };
+  if (s10 !== st.saved10 || s11 !== st.saved11) throw new Error("EEPROM 存档被意外改动，立即断电");
+  return { st: st, already: false, live: after, savedWasOn: savedWasOn };
 }
 
 
@@ -1224,10 +1327,17 @@ var I18N = {
   zh: {
     title: "LUMIX DC-S9 已过实拍模块激活器", sub: "纯 RAM 写入 · 功能激活与视频制式双分类 · 全部补丁来自 已过实拍/ 归档",
     badgeRam: "100% 纯 RAM · 断电即复原", badgeFw: "仅 DC-S9 固件 0210", lang: "ENGLISH",
-    s1: "① 开启临时串口（可选）", s1h: "相机已经是 04DA:FFFE / COMx 串口模式可跳过。WebUSB 04DA:2370 只写 RAM 选择子 0x9340=1，关机即复原。",
+    s1: "① 开启临时串口（可选）", s1h: "相机已经是 04DA:FFFE / COMx 串口模式可跳过。WebUSB 04DA:2370 写 live RAM 的 Option Word 0x9340=1；注意：写入后请保持相机开机并拔插 USB 连第 2 步（连接后会自动把 9340 归零），切勿在归零前正常关机，否则关机保存会把 9340=1 刷进闪存。",
     usbProbe: "连接并只读校验", usbOn: "写入 RAM 9340=1 开启串口", usbOff: "还原 RAM 9340=0",
     s2: "② 连接相机串口", conn: "连接相机串口", disc: "断开", notConn: "未连接", connected: "已连接",
-    s2h: "桌面 Chrome / Edge 走 WebSerial（115200 8N1）；安卓走原生串口或 WebUSB CDC。连接后自动读取机型，仅 DC-S9 放行。",
+    restoreUsb: "恢复正常 USB (9340→0)",
+    restoreUsbConfirm: "确认通过串口将 DC-S9 (0210) Option Word 0x9340 归零为 0000 以恢复正常 USB？",
+    restoreUsbOk: "已将 0x9340 归零为 0000（回读通过）。请拔掉 USB 线，用电源开关正常关机（不要先抠电池，正常关机会把 0000 写回闪存），等待 10–30 秒后再开机即可恢复正常 USB。",
+    restoreUsbAlready: "0x9340 已是 0000。若此前卡在 04DA:FFFE，请拔掉 USB 线并用电源开关正常关机一次，再重新开机即可恢复正常 USB。",
+    restoreUsbAutoCleared: "已自动将 0x9340 归零为 0000（当前串口会话不受影响，关机不会卡死 04DA:FFFE）",
+    sel1Next: "请保持相机开机（切勿关机），拔插 USB 线后直接连第 2 步。",
+    sel0PowerOff: "EEPROM 存档中 9340 此前为 1：请拔掉 USB 线，用电源开关正常关机一次（把 0000 写回闪存），再开机即可恢复正常 USB。",
+    s2h: "桌面 Chrome / Edge 走 WebSerial（115200 8N1）；安卓走原生串口或 WebUSB CDC。连接后自动校验 DC-S9 / 0210 并将 0x9340 归零，若相机已卡在 04DA:FFFE 也可直接点「恢复正常 USB」。",
     model: "机型", ops: "写入条数", version: "归档版本",
     s3: "③ 已过实拍模块",
     fn: "功能激活", fnH: "菜单、画质与辅助功能：ProRes 菜单、0% NR、静态画质、蓝牙闪光灯等。",
@@ -1238,17 +1348,24 @@ var I18N = {
     btWarn: "蓝牙闪光灯：需 BLE 灯；ADI 与 BLE 固定功率二选一（共用同一入口，后装者接管）。", depWarn: "依赖层：须先安装 S6_3kog_2880。",
     rawNote: "已实测，无需效果自观标注。", doneOk: "写入并回读通过", doneBad: "回读不符，请检查日志并断电复原",
     logTitle: "协议日志", clear: "清空", copy: "复制", langSuffix: "已切换为简体中文",
-    restoreHint: "万能复原：关机 → 取下电池等待 5 秒 → 装回开机。全部补丁只驻留易失性 RAM。",
+    restoreHint: "万能复原：确认 0x9340 已归零（连接第 2 步会自动归零，或点「恢复正常 USB」），拔线并正常关机 → 取下电池等待 5 秒 → 装回开机。全部模块补丁只驻留易失性 RAM。",
     advanced: "高级 / 动态工具：bt_flash_gatt（GATT 热补丁，968 字节运行期注入）不是静态 qword 计划，请使用归档的 Python 工具，不在网页中下发。",
     precheckFail: "离线预检失败", noModel: "串口已连接，但未读到 DC-S9 机型，安装已锁定。"
   },
   en: {
     title: "LUMIX DC-S9 Verified Module Activator", sub: "RAM-only writes · Feature activation and video formats · Every operation comes from the verified archive",
     badgeRam: "100% RAM-only · power off to restore", badgeFw: "DC-S9 firmware 0210 only", lang: "中文",
-    s1: "① Enable the temporary serial port (optional)", s1h: "Skip if the camera already exposes 04DA:FFFE / COMx. WebUSB 04DA:2370 only writes RAM selector 0x9340=1; power off restores it.",
+    s1: "① Enable the temporary serial port (optional)", s1h: "Skip if the camera already exposes 04DA:FFFE / COMx. WebUSB 04DA:2370 writes RAM Option Word 0x9340=1. Keep the camera ON and reconnect USB for Step 2 (which auto-clears 9340 back to 0) — do NOT power off before clearing 9340, as normal power-off flushes eep_ow to flash.",
     usbProbe: "Connect and read-only check", usbOn: "Write RAM 9340=1 to enable serial", usbOff: "Restore RAM 9340=0",
     s2: "② Connect to the camera serial port", conn: "Connect camera serial", disc: "Disconnect", notConn: "Disconnected", connected: "Connected",
-    s2h: "Desktop Chrome / Edge use WebSerial at 115200 8N1; Android uses the native bridge or WebUSB CDC. The model is read automatically and only DC-S9 is allowed.",
+    restoreUsb: "Restore Normal USB (9340→0)",
+    restoreUsbConfirm: "Reset DC-S9 (0210) Option Word 0x9340 to 0000 over serial to restore normal USB?",
+    restoreUsbOk: "Option Word 0x9340 reset to 0000 and verified. Unplug USB, switch the camera OFF normally with the power switch (do NOT pull the battery first — normal power-off saves 0000 back to flash), wait 10–30 s, then power back on.",
+    restoreUsbAlready: "Option Word 0x9340 is already 0000. If USB was previously stuck in 04DA:FFFE, unplug USB, power OFF normally with the switch, wait 10 s, and power back on.",
+    restoreUsbAutoCleared: "Auto-cleared 0x9340 to 0000 (current serial session stays active; powering off will not lock USB in 04DA:FFFE)",
+    sel1Next: "Keep the camera ON (do NOT power off), unplug and replug USB, then connect in Step 2.",
+    sel0PowerOff: "Saved EEPROM previously held 9340=1: unplug USB and switch the camera OFF normally with the power switch (saves 0000 back to flash), then power back on.",
+    s2h: "Desktop Chrome / Edge use WebSerial at 115200 8N1; Android uses the native bridge or WebUSB CDC. Connecting verifies DC-S9 / 0210 and auto-clears 0x9340 back to 0; if already stuck in 04DA:FFFE, click Restore Normal USB.",
     model: "Model", ops: "Writes", version: "Archive version",
     s3: "③ Verified modules",
     fn: "Feature activation", fnH: "Menus, image quality and assist features: ProRes menu, 0% NR, still quality, Bluetooth flash and more.",
@@ -1259,7 +1376,7 @@ var I18N = {
     btWarn: "Bluetooth flash: a BLE lamp is required; ADI and fixed-power BLE are mutually exclusive (same hook entry, the last install wins).", depWarn: "Dependency layer: install S6_3kog_2880 first.",
     rawNote: "Measured and verified; no visual self-judgement note is needed.", doneOk: "Written and read-back verified", doneBad: "Read-back mismatch; inspect logs and power-cycle",
     logTitle: "Protocol log", clear: "Clear", copy: "Copy", langSuffix: "Switched to English",
-    restoreHint: "Universal restore: power off → remove the battery for 5 seconds → reinstall and boot. All patches live only in volatile RAM.",
+    restoreHint: "Universal restore: ensure 0x9340 is 0 (auto-cleared on Step 2 connect, or click Restore Normal USB), unplug USB and power off normally → remove the battery for 5 seconds → reinstall and boot. All module patches live only in volatile RAM.",
     advanced: "Advanced / dynamic tool: bt_flash_gatt (GATT hot-patch, 968-byte live injection) is not a static qword plan. Use the archived Python tool; it is not transmitted by this page.",
     precheckFail: "Offline preflight failed", noModel: "Serial connected, but no DC-S9 model was reported. Installation stays locked."
   }
@@ -1343,7 +1460,7 @@ function renderApp(){
   var h = '<header><div class="hrow"><div><h1>' + T("title") + '</h1><p class="sub">' + T("sub") + '</p></div><button id="btnLang" class="lang" title="Switch language">' + T("lang") + '</button></div>' +
     '<div class="badges"><span class="badge ok">' + T("badgeRam") + '</span><span class="badge red">' + T("badgeFw") + '</span><span class="badge">schema ' + d.schema + ' · v' + esc(d.version) + '</span></div></header>' +
     '<section class="card"><h2>' + T("s1") + '</h2><p class="hint">' + T("s1h") + '</p><div class="btn-row"><button id="btnUsbProbe" class="blue">' + T("usbProbe") + '</button><button id="btnUsbEnable" class="primary" disabled>' + T("usbOn") + '</button><button id="btnUsbDisable" disabled>' + T("usbOff") + '</button></div><div id="usbMsg"></div></section>' +
-    '<section class="card"><h2>' + T("s2") + '</h2><p class="hint">' + T("s2h") + '</p><div class="btn-row"><button id="btnSerialConnect" class="primary">' + T("conn") + '</button><button id="btnSerialDisconnect" disabled>' + T("disc") + '</button><span id="serialBadge" class="badge">' + T("notConn") + '</span></div><div id="serialMsg"></div>' +
+    '<section class="card"><h2>' + T("s2") + '</h2><p class="hint">' + T("s2h") + '</p><div class="btn-row"><button id="btnSerialConnect" class="primary">' + T("conn") + '</button><button id="btnSerialDisconnect" disabled>' + T("disc") + '</button><button id="btnSerialRestoreUsb" disabled>' + T("restoreUsb") + '</button><span id="serialBadge" class="badge">' + T("notConn") + '</span></div><div id="serialMsg"></div>' +
     '<div class="kv-grid"><div class="kv"><div class="k">' + T("model") + '</div><div class="v" id="kvModel">-</div></div><div class="kv"><div class="k">' + T("ops") + '</div><div class="v" id="kvTotal">' + d.modules.length + ' modules</div></div><div class="kv"><div class="k">' + T("version") + '</div><div class="v">v' + esc(d.version) + '</div></div></div></section>' +
     '<section class="card"><h2>' + T("s3") + '</h2><h3 class="cat">' + T("fn") + ' · ' + fn.length + '</h3><p class="hint">' + T("fnH") + '</p><div id="catFunction" class="mlist">' + fn.map(moduleHtml).join("") + '</div>' +
     '<h3 class="cat">' + T("vd") + ' · ' + vd.length + '</h3><p class="hint">' + T("vdH") + '</p><div id="catVideo" class="mlist">' + vd.map(moduleHtml).join("") + '</div>' +
@@ -1367,7 +1484,16 @@ function bindUI(){
     catch(e){ var msg = String(e && e.message || e); log.err("只读校验失败：" + msg); say("usbMsg", "err", esc(msg)); }
   };
   async function sel(v){
-    try { var r = await usbSetSelector(v); log.ok("写入完成：RAM 9340=0x" + (r.already ? 1 : r.live).toString(16)); say("usbMsg", "ok", "RAM 9340=0x" + (r.already ? 1 : r.live).toString(16) + " · EEPROM save unchanged"); refreshModel(); }
+    try {
+      var r = await usbSetSelector(v);
+      var val = r.already ? v : r.live;
+      log.ok("写入完成：RAM 9340=0x" + val.toString(16));
+      var extra = "";
+      if (v === 1) extra = " · " + T("sel1Next");
+      else if (v === 0 && r.savedWasOn) extra = " · " + T("sel0PowerOff");
+      say("usbMsg", "ok", "RAM 9340=0x" + val.toString(16) + " · EEPROM save unchanged" + extra);
+      refreshModel();
+    }
     catch(e){ var msg = String(e && e.message || e); log.err("写入 RAM 9340=" + v + " 失败：" + msg); say("usbMsg", "err", esc(msg)); }
   }
   document.getElementById("btnUsbEnable").onclick = function(){ sel(1); };
@@ -1377,11 +1503,39 @@ function bindUI(){
       await transportOpen();
       var m = await probeModelViaSerial();
       if (!m){ try { m = await probeModelViaSerial(); } catch(e){} }
+      if (m){
+        window.__camModel = m;
+        try { sessionStorage.setItem("camModel", m); } catch(e){}
+      }
+      var autoNote = "";
+      if (m && isTargetModel(m)){
+        try {
+          var clr = await restoreUsbSelectorViaSerial({ confirm: false });
+          if (clr && clr.changed) autoNote = " · " + T("restoreUsbAutoCleared");
+        } catch(ce){
+          log.warn("串口自动归零 0x9340 跳过：" + String(ce && ce.message || ce));
+        }
+      }
       APP.connected = linkReady();
-      if (m) say("serialMsg", "ok", T("model") + ": <b>" + esc(m) + "</b>");
+      renderApp();
+      if (m) say("serialMsg", "ok", T("model") + ": <b>" + esc(m) + "</b>" + esc(autoNote));
       else say("serialMsg", "err", T("noModel"));
-      setConnected(true); refreshModel(); renderApp();
     } catch(e){ say("serialMsg", "err", esc(e.message || e)); APP.connected = false; }
+  };
+  document.getElementById("btnSerialRestoreUsb").onclick = async function(){
+    if (APP.busy) return;
+    try {
+      APP.busy = true; setConnected(true);
+      var r = await restoreUsbSelectorViaSerial({ confirm: true });
+      APP.busy = false; setConnected(true);
+      if (r.cancelled) return;
+      say("serialMsg", "ok", esc(r.changed ? T("restoreUsbOk") : T("restoreUsbAlready")));
+    } catch(e){
+      APP.busy = false; setConnected(true);
+      var msg = String(e && e.message || e);
+      log.err("恢复正常 USB 失败：" + msg);
+      say("serialMsg", "err", esc(msg));
+    }
   };
   document.getElementById("btnSerialDisconnect").onclick = async function(){
     try { await transportClose(); } catch(e){}
@@ -1405,8 +1559,8 @@ function refreshModel(){
 }
 function setConnected(on){
   var sb = document.getElementById("serialBadge"); if (sb){ sb.className = "badge" + (on && linkReady() ? " ok" : ""); sb.textContent = (on && linkReady()) ? T("connected") : T("notConn"); }
-  var bc = document.getElementById("btnSerialConnect"), bd = document.getElementById("btnSerialDisconnect");
-  if (bc) bc.disabled = false; if (bd) bd.disabled = !(on && linkReady());
+  var bc = document.getElementById("btnSerialConnect"), bd = document.getElementById("btnSerialDisconnect"), br = document.getElementById("btnSerialRestoreUsb");
+  if (bc) bc.disabled = false; if (bd) bd.disabled = !(on && linkReady()); if (br) br.disabled = APP.busy || !(on && linkReady());
   refreshModel();
   Array.prototype.forEach.call(document.querySelectorAll(".btnInstall"), function(b){
     b.disabled = APP.busy || !(linkReady() && modelVerified()); b.textContent = APP.busy ? T("installing") : T("install");

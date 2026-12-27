@@ -384,13 +384,25 @@ def cmd_set_selector(value: int, confirm: bool):
         st = read_probe_state(dev)
         if st["model_id"] != "DSCD641":
             raise RuntimeError(f"Model ID {st['model_id']!r} != 'DSCD641'. Aborting.")
-        if st["w_10"] != 0 or st["w_11"] != 0:
-            raise RuntimeError(f"Saved EEPROM selector differs from stock (0x{st['w_10']:04X}/0x{st['w_11']:04X}). Aborting.")
-        if value == 1 and st["w_live"] == 1:
-            print("RAM word 9340 is ALREADY 0x0001! Keep camera ON, unplug and reconnect USB cable.")
+        if st["w_live"] not in (0, 1) or st["w_10"] not in (0, 1) or st["w_11"] not in (0, 1):
+            raise RuntimeError(
+                f"Unexpected selector 9340 values (live=0x{st['w_live']:04X}, "
+                f"saved_0x10=0x{st['w_10']:04X}, saved_0x11=0x{st['w_11']:04X}). Aborting."
+            )
+        saved_on = st["w_10"] != 0 or st["w_11"] != 0
+        if value == 1 and saved_on:
+            raise RuntimeError(
+                f"Saved EEPROM selector already has 0x9340=1 (0x{st['w_10']:04X}/0x{st['w_11']:04X}). "
+                "Run 'disable-console --confirm' (or 'write_ow 9340 0' over serial) and power off normally to restore."
+            )
+        if st["w_live"] == value:
+            if value == 1:
+                print("RAM word 9340 is ALREADY 0x0001! Keep camera ON (do NOT power off), unplug and reconnect USB cable.")
+            elif saved_on:
+                print("RAM word 9340 is already 0x0000, while saved EEPROM holds 0x0001. Unplug USB and power OFF normally with the switch to save 0x0000 back to flash.")
+            else:
+                print("RAM word 9340 is ALREADY 0x0000.")
             return
-        if value == 1 and st["w_live"] != 0:
-            raise RuntimeError(f"Live RAM word 9340 is 0x{st['w_live']:04X} (expected 0x0000). Aborting.")
 
         print(f"Sending RAM-only selector(0x9340 <- 0x{value:04X}, bank=0x10)...")
         ack = dev.exchange(pkt_selector(value), 0x01)
@@ -414,7 +426,15 @@ def cmd_set_selector(value: int, confirm: bool):
 
         print(f"VERIFIED: ONLY RAM byte 0x680 (word 9340) = 0x{value:04X}; saved EEPROM banks 0x10 & 0x11 UNCHANGED (0 bytes modified).")
         if value == 1:
-            print("\nNEXT STEP: Keep the camera ON. Unplug and reconnect its USB cable to enumerate COMx.")
+            print(
+                "\nNEXT STEP: Keep the camera ON (do NOT switch power OFF before clearing 9340 back to 0 over serial — "
+                "normal power-off flushes eep_ow to flash). Unplug and reconnect its USB cable to enumerate COMx."
+            )
+        elif saved_on:
+            print(
+                "\nNEXT STEP: Unplug USB and turn the camera OFF normally with the power switch "
+                "(do NOT pull the battery first — normal power-off saves 0x9340=0 back to flash), then power back on."
+            )
 
 
 def main():
