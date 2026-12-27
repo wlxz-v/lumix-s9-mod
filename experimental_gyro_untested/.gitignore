@@ -1,0 +1,7 @@
+# Regenerable or per-clip data: kept locally, not in git
+__pycache__/
+analysis/*.npy
+analysis/*.npz
+analysis/*.csv
+analysis/*_fit.json
+previews/*

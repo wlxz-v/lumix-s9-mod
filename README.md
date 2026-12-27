@@ -118,6 +118,9 @@ lumix-s9-mod/
 │   └── _archive/              # 历史补丁、探针与一次性脚本（禁重跑的部分仅留档）
 ├── archive/                   # 旧版工具/备份/过期包/wip（见 archive/README.md）
 ├── experimental_422_untested/ # 未实测实验分支（保留原位，高风险）
+├── experimental_usb_liveview_untested/ # USB 实时取景 1440×1080 SD 自启包（真机经 USB 实测 1440×960、30 fps）
+├── experimental_gyro_untested/ # 机内陀螺仪 + IBIS 记录器（Gyroflow 用；RAM-only，已真机验证 6K 全开门 29.97p / 23.98p、6K 全高 6:5 29.97p、4K 23.98p）
+├── experimental_fullheight_untested/ # 全高 4:3 / 6:5 实验档（真机已录制 6K 全高 4:3 23.98p、6:5 23.98p / 29.97p 与缩放 4K 6:5 29.97p；47.95p 失败）
 └── experimental_hfr_120p_untested/
 ```
 
@@ -129,7 +132,7 @@ lumix-s9-mod/
 4. **仍按原厂规则选编码**：S2–S12 选择归档指定的 10-bit HEVC 4:2:0 质量档；选错编码/质量条目的异常按各模块 README 处理。
 5. **异常恢复**：关机 → 取电池等 5–10 秒 → 装回开机。RAM-only 补丁随之消失。
 6. **证据分级**：`verified_pass_stages` 记录本仓真机验收；蓝牙闪光灯与部分作者提交条目按 `author_claimed_archived_stages` 保留“作者自述已完成、效果自观”的标注，不冒充本仓独立复验。`S14_raw14bit_photo` 已实测确认，不标「效果自观」。
-7. **实验分支**：`experimental_422_untested/` 与 `experimental_hfr_120p_untested/` 里未实测的档位不进入激活器列表；不要将其混同于 `已过实拍`。
+7. **实验分支**：`experimental_422_untested/`、`experimental_fullheight_untested/` 与 `experimental_hfr_120p_untested/` 里未实测的档位不进入激活器列表；不要将其混同于 `已过实拍`。
 
 ## 变更记录
 

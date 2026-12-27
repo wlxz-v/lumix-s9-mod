@@ -1,0 +1,3 @@
+# card files must stay byte-exact
+sd_root/* -text
+combined_6k65/sd_root/* -text
